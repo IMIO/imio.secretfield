@@ -13,7 +13,7 @@ long_description = "\n\n".join(
 
 setup(
     name="imio.secretfield",
-    version="1.0.0a1",
+    version="1.0.0a2.dev0",
     description="Secret field for Plone: credentials that no form, view, API or export gives back",
     long_description=long_description,
     long_description_content_type="text/x-rst",
