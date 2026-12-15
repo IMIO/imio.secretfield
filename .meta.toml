@@ -27,6 +27,12 @@ test_matrix = {"6.2" = ["3.14", "3.13", "3.12"]}
 # A Plone release gives the same versions on every run. The default is the
 # constraints of the next Plone version, which is not released.
 constraints_files = {"6.2" = "https://dist.plone.org/release/6.2.3/constraints.txt"}
+config_lines = """
+ignore_base_python_conflict = true
+"""
+testenv_options = """
+base_python = python3.12
+"""
 
 [github]
 auto_config_package = false
