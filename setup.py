@@ -33,10 +33,10 @@ setup(
     keywords="Python Plone CMS security",
     author="iMio",
     author_email="support@imio.be",
-    url="https://gitlab.imio.be/plone/imio.secretfield",
+    url="https://github.com/IMIO/imio.secretfield",
     project_urls={
-        "Source": "https://gitlab.imio.be/plone/imio.secretfield",
-        "Tracker": "https://gitlab.imio.be/plone/imio.secretfield/-/issues",
+        "Source": "https://github.com/IMIO/imio.secretfield",
+        "Tracker": "https://github.com/IMIO/imio.secretfield/issues",
     },
     license_expression="GPL-2.0-only",
     include_package_data=True,

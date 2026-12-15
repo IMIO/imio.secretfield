@@ -113,7 +113,6 @@ ignore = [
     "tox.ini",
     "*.cfg",
     ".coveragerc",
-    ".gitlab-ci.yml",
     "CONTEXT.md",
     "docs/**",
     "requirements.txt",

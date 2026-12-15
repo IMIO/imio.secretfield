@@ -74,7 +74,7 @@ Tooling files
 
 `plone.meta <https://github.com/plone/meta>`_ generates ``tox.ini``,
 ``pyproject.toml``, ``.pre-commit-config.yaml``, ``.flake8``,
-``.editorconfig``, ``.gitignore`` and ``.gitlab-ci.yml``. Do not edit them:
+``.editorconfig``, ``.gitignore`` and ``.github``. Do not edit them:
 change ``.meta.toml``, then generate them again::
 
     $ uvx --from=plone.meta config-package --branch current --no-commit .
