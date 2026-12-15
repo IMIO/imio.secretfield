@@ -5,6 +5,8 @@
 
   <adapter factory=".exportimport.SecretToUnicode" />
 
+  <adapter factory=".exportimport.no_marshaler" />
+
   <utility
       name="imio.secretfield.registry.PersistentSecretField"
       component=".exportimport.PersistentSecretFieldHandler"

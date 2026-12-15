@@ -1,4 +1,5 @@
 from imio.secretfield import Secret
+from imio.secretfield import SecretField
 from imio.secretfield.testing import IMIO_SECRETFIELD_FUNCTIONAL_TESTING
 from imio.secretfield.testing import IMIO_SECRETFIELD_INTEGRATION_TESTING
 from imio.secretfield.testing import ISecretSettings
@@ -11,8 +12,12 @@ from plone.app.testing import TEST_USER_ID
 from plone.app.z3cform.interfaces import IPloneFormLayer
 from plone.dexterity.browser.edit import DefaultEditForm
 from plone.testing.zope import Browser
+from z3c.form import field
+from z3c.form import form
 from z3c.form.interfaces import HIDDEN_MODE
 from zope.interface import alsoProvides
+from zope.interface import Interface
+from zope.schema import Object
 
 import transaction
 import unittest
@@ -33,6 +38,23 @@ class HiddenPasswordForm(SecretSettingsForm):
     def updateFields(self):
         super().updateFields()
         self.fields["password"].mode = HIDDEN_MODE
+
+
+class IAccount(Interface):
+
+    password = SecretField(title="Password", required=False)
+
+
+class IAccountHolder(Interface):
+
+    account = Object(title="Account", schema=IAccount, required=False)
+
+
+class AccountHolderForm(form.Form):
+    """A form with a secret field in an object field."""
+
+    fields = field.Fields(IAccountHolder)
+    ignoreContext = True
 
 
 class TestSecretWidgetForms(unittest.TestCase):
@@ -96,9 +118,9 @@ class TestSecretWidgetForms(unittest.TestCase):
             SecretSettingsForm,
             self.portal,
             {
-                "form.widgets.password": "",
-                "form.widgets.api_key": "",
-                "form.widgets.token": "",
+                "form.widgets.password-password": "",
+                "form.widgets.api_key-password": "",
+                "form.widgets.token-password": "",
             },
         )
         data, errors = form.extractData()
@@ -114,7 +136,10 @@ class TestSecretWidgetForms(unittest.TestCase):
         form = self.save(
             SecretSettingsForm,
             self.portal,
-            {"form.widgets.password": "  n3w-s3cr3t  ", "form.widgets.api_key": ""},
+            {
+                "form.widgets.password-password": "  n3w-s3cr3t  ",
+                "form.widgets.api_key-password": "",
+            },
         )
         self.assertEqual(form.widgets.errors, ())
         self.assertEqual(self.get_record("password"), Secret("n3w-s3cr3t"))
@@ -128,7 +153,7 @@ class TestSecretWidgetForms(unittest.TestCase):
         self.save(
             SecretSettingsForm,
             self.portal,
-            {"form.widgets.password": "", "form.widgets.password-delete": "1"},
+            {"form.widgets.password-password": "", "form.widgets.password-delete": "1"},
         )
         self.assertIsNone(self.get_record("password"))
         self.assertEqual(self.get_record("token"), Secret("t0k3n"))
@@ -138,7 +163,7 @@ class TestSecretWidgetForms(unittest.TestCase):
         form = self.save(
             SecretSettingsForm,
             self.portal,
-            {"form.widgets.token": "", "form.widgets.token-delete": "1"},
+            {"form.widgets.token-password": "", "form.widgets.token-delete": "1"},
         )
         self.assertEqual(form.widgets.errors, ())
         self.assertEqual(self.get_record("token"), Secret("t0k3n"))
@@ -148,7 +173,10 @@ class TestSecretWidgetForms(unittest.TestCase):
         form = self.save(
             SecretSettingsForm,
             self.portal,
-            {"form.widgets.password": "s3cr3t", "form.widgets.token": ""},
+            {
+                "form.widgets.password-password": "s3cr3t",
+                "form.widgets.token-password": "",
+            },
         )
         html = form.render()
         self.assertEqual(len(form.widgets.errors), 1)
@@ -168,7 +196,9 @@ class TestSecretWidgetForms(unittest.TestCase):
         self.assertNotIn('id="form-widgets-password"', html)
         self.assertEqual(html.count("A value is stored."), 1)
         self.assertEqual(form.widgets["password"].value, "")
-        form = self.save(HiddenPasswordForm, self.portal, {"form.widgets.token": ""})
+        form = self.save(
+            HiddenPasswordForm, self.portal, {"form.widgets.token-password": ""}
+        )
         self.assertEqual(form.widgets.errors, ())
         self.assertEqual(self.get_record("password"), Secret("s3cr3t"))
 
@@ -193,8 +223,8 @@ class TestSecretWidgetForms(unittest.TestCase):
             doc,
             {
                 "form.widgets.IBasic.title": "Doc",
-                "form.widgets.password": "",
-                "form.widgets.api_key": "",
+                "form.widgets.password-password": "",
+                "form.widgets.api_key-password": "",
             },
         )
         data, errors = form.extractData()
@@ -202,6 +232,10 @@ class TestSecretWidgetForms(unittest.TestCase):
         self.assertEqual(form.applyChanges(data), {})
         self.assertFalse(doc._p_changed)
         self.assertEqual(doc.password, Secret("s3cr3t"))
+
+    def test_secret_field_in_an_object_field_is_refused(self):
+        nested = AccountHolderForm(self.portal, self.request)
+        self.assertRaises(NotImplementedError, nested.update)
 
 
 class TestSecretWidgetBrowser(unittest.TestCase):
@@ -251,9 +285,9 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         self.assertIn("No value is stored.", html)
         self.assertNotIn("A value is stored.", html)
         self.assertNotIn("Delete the stored value", html)
-        self.assertEqual(self.control("password").type, "password")
+        self.assertEqual(self.control("password-password").type, "password")
         self.control("IBasic.title").value = "Doc"
-        self.control("password").value = "s3cr3t"
+        self.control("password-password").value = "s3cr3t"
         self.save()
         doc = self.portal["secretdoc"]
         self.assertEqual(doc.password, Secret("s3cr3t"))
@@ -263,7 +297,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_add_form_blank_input_stores_no_secret(self):
         self.browser.open(f"{self.portal_url}/++add++SecretDoc")
         self.control("IBasic.title").value = "Doc"
-        self.control("password").value = "   "
+        self.control("password-password").value = "   "
         self.save()
         doc = self.portal["secretdoc"]
         self.assertIsNone(doc.password)
@@ -285,8 +319,8 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         self.assertIn("A value is stored.", html)
         self.assertIn("No value is stored.", html)
         self.assertNotIn("It ends with", html)
-        self.assertEqual(self.control("password").value, "")
-        self.assertEqual(self.control("password").type, "password")
+        self.assertEqual(self.control("password-password").value, "")
+        self.assertEqual(self.control("password-password").type, "password")
         self.assertIn('autocomplete="new-password"', html)
         self.assertIn('name="form.widgets.password-delete"', html)
         self.assertNotIn('name="form.widgets.api_key-delete"', html)
@@ -322,14 +356,14 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_edit_form_whitespace_keeps(self):
         doc = self.create("SecretDoc", password=Secret("s3cr3t"))
         self.edit(doc)
-        self.control("password").value = "   "
+        self.control("password-password").value = "   "
         self.save()
         self.assertEqual(doc.password, Secret("s3cr3t"))
 
     def test_edit_form_typed_text_replaces_without_the_surrounding_whitespace(self):
         doc = self.create("SecretDoc", password=Secret("s3cr3t"))
         self.edit(doc)
-        self.control("password").value = "  n3w-s3cr3t  "
+        self.control("password-password").value = "  n3w-s3cr3t  "
         self.save()
         self.assertEqual(doc.password, Secret("n3w-s3cr3t"))
         self.assertNotIn("s3cr3t", self.browser.contents)
@@ -347,7 +381,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_edit_form_typed_text_wins_over_the_ticked_checkbox(self):
         doc = self.create("SecretDoc", password=Secret("s3cr3t"))
         self.edit(doc)
-        self.control("password").value = "n3w-s3cr3t"
+        self.control("password-password").value = "n3w-s3cr3t"
         self.control("password-delete").getControl(value="1").selected = True
         self.save()
         self.assertEqual(doc.password, Secret("n3w-s3cr3t"))
@@ -356,13 +390,13 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         doc = self.create("SecretDoc", password=Secret("s3cr3t"))
         self.edit(doc)
         self.control("IBasic.title").value = ""
-        self.control("api_key").value = API_KEY
+        self.control("api_key-password").value = API_KEY
         self.save()
         html = self.browser.contents
         self.assertIn("Required input is missing.", html)
         self.assertNotIn("s3cr3t", html)
         self.assertNotIn(API_KEY, html)
-        self.assertEqual(self.control("api_key").value, "")
+        self.assertEqual(self.control("api_key-password").value, "")
         self.assertEqual(doc.password, Secret("s3cr3t"))
         self.assertIsNone(doc.api_key)
 
@@ -405,7 +439,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         self.assertNotIn(API_KEY, html)
         self.assertIn("It ends with", html)
         self.assertIn("cdef", html)
-        self.assertEqual(self.control("value").value, "")
+        self.assertEqual(self.control("value-password").value, "")
         self.assertIn('name="form.widgets.value-delete"', html)
 
     def test_record_edit_view_blank_input_keeps(self):
@@ -418,7 +452,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_record_edit_view_typed_text_replaces(self):
         self.set_record("password", "s3cr3t")
         self.browser.open(self.record_url("password"))
-        self.control("value").value = "n3w-s3cr3t"
+        self.control("value-password").value = "n3w-s3cr3t"
         self.save()
         self.assertEqual(self.get_record("password"), Secret("n3w-s3cr3t"))
         self.assertNotIn("s3cr3t", self.browser.contents)
@@ -444,3 +478,26 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         self.save()
         self.assertNotIn("Required input is missing.", self.browser.contents)
         self.assertEqual(self.get_record("token"), Secret("t0k3n"))
+
+    def test_url_to_a_secret_gives_no_plain_text(self):
+        doc = self.create(
+            "SecretDoc", password=Secret("s3cr3t"), api_key=Secret(API_KEY)
+        )
+        self.set_record("password", "r3g1stry")
+        self.browser.handleErrors = True
+        self.browser.raiseHttpErrors = False
+        record = f"{self.portal_url}/portal_registry/{RECORD_PREFIX}.password"
+        for url in (
+            f"{doc.absolute_url()}/password",
+            f"{doc.absolute_url()}/password/reveal",
+            f"{doc.absolute_url()}/api_key/hint?length:int=4",
+            f"{record}/reveal",
+            f"{record}/value/reveal",
+        ):
+            self.browser.open(url)
+            self.assertIn(self.browser.headers["Status"][:3], ("403", "404"), url)
+            body = self.browser.contents
+            if isinstance(body, bytes):
+                body = body.decode()
+            for text in ("s3cr3t", "r3g1stry", API_KEY[-4:]):
+                self.assertNotIn(text, body, url)

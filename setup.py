@@ -48,6 +48,7 @@ setup(
         "plone.registry",
         "plone.rest",
         "plone.restapi",
+        "plone.rfc822",
         "plone.supermodel",
         "z3c.form",
         "Zope",

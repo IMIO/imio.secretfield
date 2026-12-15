@@ -157,7 +157,10 @@ REST API                        Nothing, unless the field asks for it.
 ``registry.xml`` export         An empty value. See `GenericSetup`_.
 Diff of two versions            "Changed", with the mask on both sides.
 Search index                    The status text, never the value.
+URL to the field                Nothing. Zope refuses to publish a Secret.
+WebDAV, RFC 822 message         Nothing. An upload cannot set the field.
 Logs, tracebacks, audit logs    The mask.
+Error log, on a failed save     The typed text is hidden.
 ==============================  ==============================================
 
 
@@ -299,6 +302,8 @@ Limits
   secret back.
 - **A manager with access to the code can reveal a secret.** The field
   protects against leaks, not against the people who run the site.
+- **No secret field in an object field or a datagrid row.** The widget
+  cannot find the stored secret there, so it refuses to work.
 - **Remove the secret records and attributes before you remove the egg.**
   The database refers to the classes of this package.
 

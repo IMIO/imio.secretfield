@@ -38,6 +38,10 @@ class TestSecret(unittest.TestCase):
         self.assertNotEqual(Secret("s3cr3t"), None)
         self.assertEqual(hash(Secret("s3cr3t")), hash(Secret("s3cr3t")))
 
+    def test_secrets_with_a_lone_surrogate_compare(self):
+        self.assertEqual(Secret("\ud800abc"), Secret("\ud800abc"))
+        self.assertNotEqual(Secret("\ud800abc"), Secret("s3cr3t"))
+
     def test_secret_cannot_change(self):
         secret = Secret("s3cr3t")
         with self.assertRaises(AttributeError):
@@ -110,5 +114,7 @@ class TestSecretRecord(unittest.TestCase):
         self.assertIsNone(self.registry[name])
 
     def test_record_refuses_a_plain_text(self):
-        with self.assertRaises(WrongType):
+        with self.assertRaises(WrongType) as raised:
             self.registry[f"{self.prefix}.password"] = "s3cr3t"
+        error = raised.exception
+        self.assertNotIn("s3cr3t", str(error) + repr(error) + repr(error.value))

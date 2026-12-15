@@ -12,8 +12,11 @@ from plone.app.testing import setRoles
 from plone.app.testing import TEST_USER_ID
 from plone.dexterity.schema import SCHEMA_CACHE
 from plone.dexterity.utils import createContentInContainer
+from plone.dexterity.utils import iterSchemata
 from plone.registry.interfaces import IRecordModifiedEvent
 from plone.registry.interfaces import IRegistry
+from plone.rfc822 import constructMessageFromSchemata
+from plone.rfc822 import initializeObjectFromSchemata
 from Products.CMFDiffTool.dexteritydiff import DexterityCompoundDiff
 from zope.component import getGlobalSiteManager
 from zope.component import getMultiAdapter
@@ -125,3 +128,14 @@ class TestLeakPaths(unittest.TestCase):
         self.assertIn(MASK, text)
         self.assertNotIn("opensesame", text)
         self.assertNotIn("abracadabra", text)
+
+    def test_rfc822_message_leaves_the_secret_out_and_cannot_set_it(self):
+        doc = self.add_doc("doc", "opensesame")
+
+        message = constructMessageFromSchemata(doc, iterSchemata(doc))
+
+        self.assertNotIn("password", message)
+        self.assertNotIn("opensesame", message.as_string())
+        message["password"] = MASK
+        initializeObjectFromSchemata(doc, iterSchemata(doc), message)
+        self.assertEqual(doc.password, Secret("opensesame"))

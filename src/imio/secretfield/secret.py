@@ -1,20 +1,24 @@
 """The value of a secret field."""
 
+from ZPublisher import zpublish
+
 import hmac
 
 MASK = "********"
 
 
+# A Secret always holds a value. A secret field with nothing stored holds
+# None.
+#
+# Zope publishes an object that has a docstring: a URL to the object, or to a
+# method of the object, gives its result to the browser. The class and its
+# methods must thus have no docstring, and the class is marked as not
+# publishable.
+#
+# The class must not be callable. Page templates and the diff tool call each
+# callable value that they find.
+@zpublish(False)
 class Secret:
-    """A credential that shows the mask wherever it is printed.
-
-    A Secret always holds a value. A secret field with nothing stored holds
-    None.
-
-    The class must not be callable. Page templates and the diff tool call
-    each callable value that they find.
-    """
-
     __slots__ = ("_value",)
 
     def __init__(self, value):
@@ -24,15 +28,13 @@ class Secret:
             raise ValueError("A Secret always holds a value.")
         object.__setattr__(self, "_value", value)
 
+    # Return the plain text.
     def reveal(self):
-        """Return the plain text."""
         return self._value
 
+    # Return the last characters of the plain text. Return an empty string
+    # when the hint is more than half of the value.
     def hint(self, length):
-        """Return the last characters of the plain text.
-
-        Return an empty string when the hint is more than half of the value.
-        """
         if length <= 0 or len(self._value) < 2 * length:
             return ""
         return self._value[-length:]
@@ -46,7 +48,11 @@ class Secret:
     def __eq__(self, other):
         if not isinstance(other, Secret):
             return NotImplemented
-        return hmac.compare_digest(self._value.encode(), other._value.encode())
+        # A text from JSON can hold a lone surrogate.
+        return hmac.compare_digest(
+            self._value.encode(errors="surrogatepass"),
+            other._value.encode(errors="surrogatepass"),
+        )
 
     def __hash__(self):
         return hash((Secret, self._value))

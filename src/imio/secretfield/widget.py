@@ -10,6 +10,7 @@ from z3c.form.interfaces import IContextAware
 from z3c.form.interfaces import IDataManager
 from z3c.form.interfaces import IFieldWidget
 from z3c.form.interfaces import IFormLayer
+from z3c.form.interfaces import IObjectWidget
 from z3c.form.interfaces import NO_VALUE
 from z3c.form.widget import FieldWidget
 from z3c.form.widget import Widget
@@ -27,6 +28,15 @@ class SecretWidget(HTMLTextInputWidget, Widget):
     """A widget that shows the status of a secret field, never the secret."""
 
     klass = "secret-widget"
+
+    @property
+    def password_name(self):
+        """The name of the input in the request.
+
+        Zope hides the request values whose name contains "passw" when it
+        writes a request to the error log.
+        """
+        return f"{self.name}-password"
 
     @property
     def delete_name(self):
@@ -60,6 +70,12 @@ class SecretWidget(HTMLTextInputWidget, Widget):
         return not self.field.required and self.stored_secret() is not None
 
     def update(self):
+        if IObjectWidget.providedBy(self.form):
+            # The widgets of an object field have no context. The widget
+            # cannot find the stored secret, and each save deletes it.
+            raise NotImplementedError(
+                "A secret field cannot be in an object field or a datagrid row."
+            )
         super().update()
         # The text from the request must not stay on the widget.
         self.value = ""
@@ -71,7 +87,7 @@ class SecretWidget(HTMLTextInputWidget, Widget):
         form gives the missing value to a field whose widget has no value.
         A widget that is not in the request then keeps the stored secret.
         """
-        text = self.request.get(self.name, "").strip()
+        text = self.request.get(self.password_name, "").strip()
         if text:
             return text
         if self.delete_name in self.request and not self.field.required:

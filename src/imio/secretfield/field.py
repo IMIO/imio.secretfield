@@ -5,6 +5,7 @@ from imio.secretfield.secret import Secret
 from zope.interface import implementer
 from zope.schema import Field
 from zope.schema.interfaces import IFromUnicode
+from zope.schema.interfaces import WrongType
 
 
 @implementer(ISecretField, IFromUnicode)
@@ -26,6 +27,14 @@ class SecretField(Field):
         self.hint_length = hint_length
         self.rest_api = rest_api
         super().__init__(**kw)
+
+    def _validate(self, value):
+        # The error of the stock check holds the value. A plain text that
+        # code gives in place of a Secret must not go to an error or a log.
+        if not isinstance(value, Secret):
+            error = WrongType(type(value), Secret, self.__name__)
+            raise error.with_field_and_value(self, None)
+        super()._validate(value)
 
     def fromUnicode(self, value):
         """Return the Secret for a plain text. An empty text gives no secret."""
