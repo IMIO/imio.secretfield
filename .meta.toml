@@ -1,0 +1,30 @@
+# Generated from:
+# https://github.com/plone/meta/tree/2.x/src/plone/meta/default
+# See the inline comments on how to expand/tweak this configuration file
+[meta]
+template = "default"
+commit-id = "2.14.0"
+
+[gitignore]
+# htmlcov/: HTML report of bin/test-coverage and of tox -e coverage
+extra_lines = """
+htmlcov/
+"""
+
+[pyproject]
+# Development files: buildout and CI configuration, glossary and decision
+# records. The sdist does not ship them.
+check_manifest_ignores = """
+    "*.cfg",
+    ".coveragerc",
+    ".gitlab-ci.yml",
+    "CONTEXT.md",
+    "docs/**",
+    "requirements.txt",
+"""
+
+[tox]
+test_matrix = {"6.2" = ["3.14", "3.13", "3.12"]}
+# A Plone release gives the same versions on every run. The default is the
+# constraints of the next Plone version, which is not released.
+constraints_files = {"6.2" = "https://dist.plone.org/release/6.2.3/constraints.txt"}

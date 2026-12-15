@@ -1,0 +1,13 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    i18n_domain="imio.secretfield"
+    >
+
+  <adapter factory=".exportimport.SecretToUnicode" />
+
+  <utility
+      name="imio.secretfield.registry.PersistentSecretField"
+      component=".exportimport.PersistentSecretFieldHandler"
+      />
+
+</configure>

@@ -1,0 +1,15 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    xmlns:i18n="http://namespaces.zope.org/i18n"
+    i18n_domain="imio.secretfield"
+    >
+
+  <i18n:registerTranslations directory="locales" />
+
+  <adapter factory=".registry.persistent_secret_field" />
+
+  <include file="widget.zcml" />
+  <include file="exportimport.zcml" />
+  <include file="restapi.zcml" />
+
+</configure>

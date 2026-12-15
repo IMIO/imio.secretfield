@@ -1,0 +1,37 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    xmlns:z3c="http://namespaces.zope.org/z3c"
+    i18n_domain="imio.secretfield"
+    >
+
+  <include
+      package="z3c.form"
+      file="meta.zcml"
+      />
+
+  <adapter factory=".widget.SecretFieldWidget" />
+
+  <adapter factory=".widget.SecretDataConverter" />
+
+  <z3c:widgetTemplate
+      widget=".interfaces.ISecretWidget"
+      template="templates/secret_input.pt"
+      layer="z3c.form.interfaces.IFormLayer"
+      mode="input"
+      />
+
+  <z3c:widgetTemplate
+      widget=".interfaces.ISecretWidget"
+      template="templates/secret_display.pt"
+      layer="z3c.form.interfaces.IFormLayer"
+      mode="display"
+      />
+
+  <z3c:widgetTemplate
+      widget=".interfaces.ISecretWidget"
+      template="templates/secret_hidden.pt"
+      layer="z3c.form.interfaces.IFormLayer"
+      mode="hidden"
+      />
+
+</configure>

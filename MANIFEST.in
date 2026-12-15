@@ -1,0 +1,4 @@
+graft src/imio
+include *.rst
+include LICENSE.GPL
+global-exclude *.pyc

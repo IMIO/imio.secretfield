@@ -1,0 +1,13 @@
+<configure
+    xmlns="http://namespaces.zope.org/zope"
+    i18n_domain="imio.secretfield"
+    >
+
+  <adapter factory=".restapi.secret_to_json" />
+  <adapter factory=".restapi.SecretFieldSerializer" />
+  <adapter factory=".restapi.SecretFieldDeserializer" />
+  <adapter factory=".restapi.SecretSchemaSerializer" />
+  <adapter factory=".restapi.SecretContentDeserializer" />
+  <adapter factory=".restapi.SecretRegistrySerializer" />
+
+</configure>
