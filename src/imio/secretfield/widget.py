@@ -4,6 +4,7 @@ from imio.secretfield import _
 from imio.secretfield.interfaces import ISecretField
 from imio.secretfield.interfaces import ISecretWidget
 from imio.secretfield.secret import Secret
+from importlib.metadata import version
 from z3c.form.browser.widget import HTMLTextInputWidget
 from z3c.form.converter import BaseDataConverter
 from z3c.form.interfaces import IContextAware
@@ -16,18 +17,23 @@ from z3c.form.widget import FieldWidget
 from z3c.form.widget import Widget
 from zope.component import adapter
 from zope.component import getMultiAdapter
+from zope.component.hooks import getSite
+from zope.i18n import translate
 from zope.interface import implementer
 from zope.interface import implementer_only
 
 # The widget extracts this value when the editor asks to delete the secret.
 DELETE = object()
 
+# The version in the resource URLs makes browsers get the new files after an upgrade.
+VERSION = version("imio.secretfield")
+
 
 @implementer_only(ISecretWidget)
 class SecretWidget(HTMLTextInputWidget, Widget):
     """A widget that shows the status of a secret field, never the secret."""
 
-    klass = "secret-widget"
+    klass = "secret-widget-input"
 
     @property
     def password_name(self):
@@ -42,6 +48,11 @@ class SecretWidget(HTMLTextInputWidget, Widget):
     def delete_name(self):
         """The name of the delete checkbox in the request."""
         return f"{self.name}-delete"
+
+    @property
+    def replace_name(self):
+        """The name of the replace checkbox in the request."""
+        return f"{self.name}-replace"
 
     def stored_secret(self):
         """Return the stored Secret, or None when no secret is stored."""
@@ -65,6 +76,48 @@ class SecretWidget(HTMLTextInputWidget, Widget):
         return _("A value is stored.")
 
     @property
+    def hint(self):
+        """The hint of the stored secret, or an empty text."""
+        secret = self.stored_secret()
+        if secret is None:
+            return ""
+        return secret.hint(self.field.hint_length)
+
+    @property
+    def state(self):
+        """The state of the widget: empty, locked, replacing or deleting.
+
+        After an error in the form, the widget keeps the action of the editor.
+        """
+        if self.stored_secret() is None:
+            return "empty"
+        value = self.extract()
+        if value is DELETE:
+            return "deleting"
+        if value:
+            return "replacing"
+        return "locked"
+
+    @property
+    def typed_text_dropped(self):
+        """True when the form shows again and drops a typed value that counts."""
+        value = self.extract()
+        return value is not DELETE and bool(value)
+
+    @property
+    def placeholder(self):
+        """The placeholder of the input."""
+        if self.stored_secret() is None:
+            return translate(_("Type or paste the value"), context=self.request)
+        return translate(_("New value"), context=self.request)
+
+    def resource(self, name):
+        """Return the URL of a static file of the widget."""
+        return (
+            f"{getSite().absolute_url()}/++plone++imio.secretfield/{name}?v={VERSION}"
+        )
+
+    @property
     def can_delete(self):
         """True when the editor can ask to delete the stored secret."""
         return not self.field.required and self.stored_secret() is not None
@@ -86,9 +139,12 @@ class SecretWidget(HTMLTextInputWidget, Widget):
         An empty text means keep. The result is never NO_VALUE, because the
         form gives the missing value to a field whose widget has no value.
         A widget that is not in the request then keeps the stored secret.
+
+        When a secret is stored, the typed text counts only with the replace
+        checkbox. The input stays in the form when the editor closes it.
         """
         text = self.request.get(self.password_name, "").strip()
-        if text:
+        if text and (self.replace_name in self.request or self.stored_secret() is None):
             return text
         if self.delete_name in self.request and not self.field.required:
             return DELETE
