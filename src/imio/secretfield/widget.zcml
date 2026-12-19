@@ -1,5 +1,6 @@
 <configure
     xmlns="http://namespaces.zope.org/zope"
+    xmlns:plone="http://namespaces.plone.org/plone"
     xmlns:z3c="http://namespaces.zope.org/z3c"
     i18n_domain="imio.secretfield"
     >
@@ -7,6 +8,16 @@
   <include
       package="z3c.form"
       file="meta.zcml"
+      />
+  <include
+      package="plone.resource"
+      file="meta.zcml"
+      />
+
+  <plone:static
+      directory="static"
+      name="imio.secretfield"
+      type="plone"
       />
 
   <adapter factory=".widget.SecretFieldWidget" />

@@ -105,25 +105,36 @@ texts are equal. A ``Secret`` is never equal to a ``str``.
 What an editor sees
 ===================
 
-The widget never shows the stored value. In the edit form it shows:
+The widget never shows the stored value. Its stylesheet and script are static
+files of the package (``++plone++imio.secretfield``), that the widget links
+itself: no GenericSetup profile is needed. It uses the Bootstrap 5 variables
+of the theme.
 
-- the status: a value is stored, or no value is stored;
-- an empty password input;
-- a "Delete the stored value" checkbox, when a value is stored and the field
-  is not required.
+When no value is stored, the edit form shows a password input. The eye button
+shows the typed text; it never shows a stored value.
 
-Then:
+When a value is stored, the edit form shows a locked box with a mask
+(``••••••••``) and the hint, if the field asks for one. Then:
 
-- **Keep**: the editor leaves the input empty. The stored secret stays, and
-  the save writes nothing for this field.
-- **Replace**: the editor types a new value. Spaces around the value are
-  removed.
-- **Delete**: the editor ticks the checkbox. An empty input alone never
-  deletes.
+- **Keep**: the editor clicks nothing. The stored secret stays, and the save
+  writes nothing for this field.
+- **Replace**: the editor clicks "Replace" and types a new value. Spaces
+  around the value are removed. "Cancel" closes the input and clears it.
+- **Delete**: the editor clicks "Delete", when the field is not required. The
+  mask is struck through until the save. "Cancel" keeps the value.
+
+Hidden replace and delete checkboxes send the choice of the editor. When a
+value is stored, the typed text counts only with the replace checkbox: a
+value that a password manager puts in the input is ignored. A typed value
+wins over the delete checkbox.
+
+When the form shows again after an error, the typed value is not in the page.
+The widget keeps the action of the editor and asks to type the value again.
 
 A required secret field accepts an empty input when a value is stored.
 
-The view of the content shows only the status.
+The view of the content shows the locked box, or that no value is stored. A screen reader reads the status: a value is stored, or no value
+is stored.
 
 
 The hint
@@ -149,8 +160,9 @@ Leak paths
 ==============================  ==============================================
 Place                           What it shows
 ==============================  ==============================================
-Edit form, add form             The status. The input is always empty.
-View of the content             The status.
+Edit form, add form             The mask and the hint. The input is always
+                                empty.
+View of the content             The mask and the hint.
 Registry control panels         The status, as in the edit form.
 ``portal_registry`` listing     The mask.
 REST API                        Nothing, unless the field asks for it.

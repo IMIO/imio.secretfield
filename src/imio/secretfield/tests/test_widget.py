@@ -97,7 +97,7 @@ class TestSecretWidgetForms(unittest.TestCase):
         self.assertIn("A value is stored.", html)
         self.assertIn("It ends with", html)
         self.assertIn("cdef", html)
-        self.assertIn("No value is stored.", html)
+        self.assertIn("Once saved, the value cannot be shown again.", html)
         for widget in form.widgets.values():
             self.assertEqual(widget.value, "")
 
@@ -138,6 +138,7 @@ class TestSecretWidgetForms(unittest.TestCase):
             self.portal,
             {
                 "form.widgets.password-password": "  n3w-s3cr3t  ",
+                "form.widgets.password-replace": "1",
                 "form.widgets.api_key-password": "",
             },
         )
@@ -282,9 +283,9 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_add_form_stores_the_typed_text(self):
         self.browser.open(f"{self.portal_url}/++add++SecretDoc")
         html = self.browser.contents
-        self.assertIn("No value is stored.", html)
+        self.assertIn("Once saved, the value cannot be shown again.", html)
         self.assertNotIn("A value is stored.", html)
-        self.assertNotIn("Delete the stored value", html)
+        self.assertNotIn('name="form.widgets.password-delete"', html)
         self.assertEqual(self.control("password-password").type, "password")
         self.control("IBasic.title").value = "Doc"
         self.control("password-password").value = "s3cr3t"
@@ -305,7 +306,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
 
     def test_add_form_requires_a_required_secret(self):
         self.browser.open(f"{self.portal_url}/++add++RequiredSecretDoc")
-        self.assertNotIn("Delete the stored value", self.browser.contents)
+        self.assertNotIn('name="form.widgets.token-delete"', self.browser.contents)
         self.control("IBasic.title").value = "Doc"
         self.save()
         self.assertIn("Required input is missing.", self.browser.contents)
@@ -317,7 +318,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         html = self.browser.contents
         self.assertNotIn("s3cr3t", html)
         self.assertIn("A value is stored.", html)
-        self.assertIn("No value is stored.", html)
+        self.assertIn("Once saved, the value cannot be shown again.", html)
         self.assertNotIn("It ends with", html)
         self.assertEqual(self.control("password-password").value, "")
         self.assertEqual(self.control("password-password").type, "password")
@@ -333,7 +334,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         html = self.browser.contents
         self.assertNotIn(API_KEY, html)
         self.assertEqual(html.count("It ends with"), 1)
-        self.assertEqual(html.count("cdef"), 1)
+        self.assertEqual(html.count("cdef"), 2)
 
     def test_edit_form_shows_no_hint_for_a_short_secret(self):
         doc = self.create("SecretDoc", api_key=Secret("s3cr3t"))
@@ -363,6 +364,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_edit_form_typed_text_replaces_without_the_surrounding_whitespace(self):
         doc = self.create("SecretDoc", password=Secret("s3cr3t"))
         self.edit(doc)
+        self.control("password-replace").getControl(value="1").selected = True
         self.control("password-password").value = "  n3w-s3cr3t  "
         self.save()
         self.assertEqual(doc.password, Secret("n3w-s3cr3t"))
@@ -381,6 +383,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_edit_form_typed_text_wins_over_the_ticked_checkbox(self):
         doc = self.create("SecretDoc", password=Secret("s3cr3t"))
         self.edit(doc)
+        self.control("password-replace").getControl(value="1").selected = True
         self.control("password-password").value = "n3w-s3cr3t"
         self.control("password-delete").getControl(value="1").selected = True
         self.save()
@@ -405,7 +408,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         self.edit(doc)
         html = self.browser.contents
         self.assertIn("A value is stored.", html)
-        self.assertNotIn("Delete the stored value", html)
+        self.assertNotIn('name="form.widgets.token-delete"', html)
         self.save()
         self.assertNotIn("Required input is missing.", self.browser.contents)
         self.assertEqual(self.browser.url, doc.absolute_url())
@@ -421,9 +424,9 @@ class TestSecretWidgetBrowser(unittest.TestCase):
         self.assertNotIn(API_KEY, html)
         self.assertIn("A value is stored.", html)
         self.assertEqual(html.count("It ends with"), 1)
-        self.assertEqual(html.count("cdef"), 1)
+        self.assertEqual(html.count("cdef"), 2)
         self.assertNotIn('type="password"', html)
-        self.assertNotIn("Delete the stored value", html)
+        self.assertNotIn('name="form.widgets.password-delete"', html)
 
     def test_view_shows_that_no_value_is_stored(self):
         doc = self.create("SecretDoc")
@@ -452,6 +455,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_record_edit_view_typed_text_replaces(self):
         self.set_record("password", "s3cr3t")
         self.browser.open(self.record_url("password"))
+        self.control("value-replace").getControl(value="1").selected = True
         self.control("value-password").value = "n3w-s3cr3t"
         self.save()
         self.assertEqual(self.get_record("password"), Secret("n3w-s3cr3t"))
@@ -466,7 +470,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
 
     def test_record_edit_view_requires_a_required_secret(self):
         self.browser.open(self.record_url("token"))
-        self.assertNotIn("Delete the stored value", self.browser.contents)
+        self.assertNotIn('name="form.widgets.value-delete"', self.browser.contents)
         self.save()
         self.assertIn("Required input is missing.", self.browser.contents)
         self.assertIsNone(self.get_record("token"))
@@ -474,7 +478,7 @@ class TestSecretWidgetBrowser(unittest.TestCase):
     def test_record_edit_view_blank_input_keeps_a_required_secret(self):
         self.set_record("token", "t0k3n")
         self.browser.open(self.record_url("token"))
-        self.assertNotIn("Delete the stored value", self.browser.contents)
+        self.assertNotIn('name="form.widgets.value-delete"', self.browser.contents)
         self.save()
         self.assertNotIn("Required input is missing.", self.browser.contents)
         self.assertEqual(self.get_record("token"), Secret("t0k3n"))

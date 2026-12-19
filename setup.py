@@ -46,6 +46,7 @@ setup(
         "plone.app.registry",
         "plone.dexterity",
         "plone.registry",
+        "plone.resource",
         "plone.rest",
         "plone.restapi",
         "plone.rfc822",
