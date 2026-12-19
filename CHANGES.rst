@@ -2,7 +2,7 @@ Changelog
 =========
 
 
-1.0.0a2 (unreleased)
+1.0.0a2 (2026-12-19)
 --------------------
 
 - New look of the widget: a locked box with the mask and the hint,
